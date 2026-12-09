@@ -1,52 +1,113 @@
 ---
 import Arrow from './Arrow.astro';
 
-const steps = [
-  { label: 'File', icon: 'M6 2h8l4 4v16H6z M14 2v5h4 M9 11h6 M9 15h6' },
-  { label: 'Shred', icon: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' },
-  { label: 'Encrypt', icon: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3' },
-  { label: 'Distribute', icon: 'M9 2h6v6H9z M2 16h5v5H2z M9.5 16h5v5h-5z M17 16h5v5h-5z M12 8v8 M4.5 16v-4h15v4' },
-];
+const shreds = ['A7', 'F2', '9C'];
 ---
 <figure class="file-diagram hero-concept">
-  <div class="diagram-top"><span><i class="status-dot"></i> FILE PATH</span><span>FIG. 01</span></div>
+  <div class="diagram-top"><span><i class="status-dot"></i> FILE PATH</span></div>
   <ol class="hero-file-steps" role="list" aria-label="File path">
-    {steps.map(({ label, icon }, index) => (
-      <li>
-        {index > 0 && <span class="step-connector" aria-hidden="true">↓</span>}
-        <div class="hero-file-step">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d={icon} stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <strong>{label}</strong>
-        </div>
-      </li>
-    ))}
+    <li class="hero-file-step">
+      <strong>File</strong>
+      <svg class="file-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M6 2h8l4 4v16H6z M14 2v5h4 M9 11h6 M9 15h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </li>
+    <li class="hero-file-step">
+      <strong>Shred</strong>
+      <div class="shreds" role="img" aria-label="The file is split into several shreds.">
+        {shreds.map(() => <span class="file-shred" aria-hidden="true"></span>)}
+      </div>
+    </li>
+    <li class="hero-file-step">
+      <strong>Encrypt</strong>
+      <div class="shreds" role="img" aria-label="Each shred is encrypted.">
+        {shreds.map(shred => <span class="file-shred encrypted-shred" aria-hidden="true">{shred}</span>)}
+      </div>
+    </li>
+    <li class="hero-file-step">
+      <strong>Distribute</strong>
+      <div class="distribution" role="img" aria-label="The encrypted shreds go to separate logical storage locations.">
+        {shreds.map((shred, index) => (
+          <div class="storage-location" aria-hidden="true">
+            <span class="file-shred encrypted-shred">{shred}</span>
+            <span class="storage-arrow">↓</span>
+            <span class="storage-slot">Storage {String.fromCharCode(65 + index)}</span>
+          </div>
+        ))}
+      </div>
+    </li>
   </ol>
   <figcaption class="overview-caption"><a href="/technology#network">Explore the architecture <Arrow/></a></figcaption>
 </figure>
 
 <style>
+  .diagram-top, .overview-caption > a { justify-content: center; }
+
   .hero-file-steps {
     max-width: 430px;
     margin: 0 auto;
-    padding: clamp(20px, 3.5vw, 48px) clamp(18px, 3.5vw, 32px);
+    padding: clamp(20px, 3.5vw, 36px) clamp(14px, 3.5vw, 32px);
     list-style: none;
   }
 
   .hero-file-step {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 65px;
-    padding: 12px 20px;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    padding: 12px;
     border: 1px solid #6b8554;
     border-radius: 3px;
     background: #293f2e;
     color: #e1edcc;
+    text-align: center;
+  }
+
+  .hero-file-step + .hero-file-step { margin-top: 26px; }
+
+  .hero-file-step + .hero-file-step::before {
+    position: absolute;
+    inset: -27px 0 auto;
+    color: var(--lime);
+    content: '↓' / '';
+    font-size: 17px;
+    line-height: 26px;
   }
 
   .hero-file-step strong { font-size: 16px; font-weight: 600; }
-  .hero-file-step svg, .step-connector { color: var(--lime); }
-  .step-connector { display: block; font-size: 17px; line-height: 25px; text-align: center; }
+  .file-icon, .storage-arrow { color: var(--lime); }
+
+  .shreds, .distribution {
+    display: flex;
+    justify-content: center;
+    gap: clamp(8px, 2vw, 20px);
+  }
+
+  .file-shred {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 23px;
+    border: 1px solid #a4bf76;
+    background: repeating-linear-gradient(0deg, #385334 0 5px, #63804c 5px 6px);
+  }
+
+  .encrypted-shred {
+    background: #1b3227;
+    color: var(--lime);
+    font: 10px var(--mono);
+  }
+
+  .storage-location { display: grid; justify-items: center; }
+  .storage-arrow { line-height: 20px; }
+
+  .storage-slot {
+    border: 1px solid #779568;
+    border-radius: 2px;
+    padding: 4px 6px;
+    color: #e1edcc;
+    font: 9px/1.5 var(--mono);
+    white-space: nowrap;
+  }
 </style>
