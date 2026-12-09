@@ -1,0 +1,31 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Arrow from '../components/Arrow.astro';
+---
+<Layout title="Privacy Policy" description="How Cyber Reliant handles information submitted through this website.">
+  <article class="container section privacy-policy">
+    <h1>Privacy Policy</h1>
+    <p class="large-copy">This policy describes how Cyber Reliant handles information through this website.</p>
+
+    <h2>Information we collect</h2>
+    <p>When you request a briefing, you provide your name, work email and organization. You may also provide a phone number and a message. Website infrastructure may process technical information such as IP addresses to operate the site, protect the form and limit repeated submissions.</p>
+
+    <h2>How we use your information</h2>
+    <p>We use submitted information to respond to your inquiry, understand your data security needs and coordinate a conversation. Cyber Reliant does not sell your personal information. Please do not submit classified, confidential or sensitive information.</p>
+
+    <h2>Email delivery and service providers</h2>
+    <p>Vercel hosts this website. When email delivery is enabled, Resend processes the information you submit to deliver your request to Cyber Reliant’s email inbox. Our email service provider also processes the request when it reaches our inbox. In preview mode, the form checks your entries without forwarding them by email.</p>
+
+    <h2>Retention and security</h2>
+    <p>The website does not maintain a database of briefing requests. Requests delivered to Cyber Reliant may be retained in our email systems to handle the inquiry and related follow-up. Website hosting and email providers may retain records under their own practices. The site uses HTTPS and server-side validation to help protect submissions.</p>
+
+    <h2>Privacy inquiries and your rights</h2>
+    <p>Depending on where you live, you may have rights to access, correct or delete personal information, or to restrict or object to certain uses. To make a privacy inquiry or exercise an applicable right, contact your Cyber Reliant representative or, when email delivery is enabled, use the briefing form and identify your message as a privacy inquiry.</p>
+    <a class="text-link" href="/request-briefing">Request a briefing <Arrow /></a>
+  </article>
+</Layout>
+
+<style>
+  .privacy-policy { max-width: 800px; }
+  .privacy-policy h2 { font-size: clamp(24px, 3vw, 32px); margin: 36px 0 12px; }
+</style>

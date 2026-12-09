@@ -1,6 +1,6 @@
 # Cyber Reliant
 
-A complete seven-page enterprise cybersecurity marketing website, built with Astro, TypeScript and locally bundled fonts. The home page leads with Zero Trust, quantum security and software deployment, followed by attributed research and company credentials and operational history. The home hero preserves the separate protected file fragments and key components feeding authorized reconstruction. The Technology page contains the detailed network file/key paths, Windows reconstruction responsibilities and a conceptual replacement-filter attacker path. A responsive mobile menu, four-step Fragment / Encrypt / Separate / Reconstruct walkthrough, application policy examples and a working evaluation-only demo-request endpoint are included.
+An enterprise cybersecurity marketing website, built with Astro, TypeScript and locally bundled fonts. The home page leads with Zero Trust, quantum security and software deployment, followed by attributed research and company credentials and operational history. The home hero preserves the separate protected file fragments and key components feeding authorized reconstruction. The Technology page contains the detailed network file/key paths, Windows reconstruction responsibilities and a conceptual replacement-filter attacker path. A responsive mobile menu, four-step Fragment / Encrypt / Separate / Reconstruct walkthrough, application policy examples and a briefing form with optional email delivery are included.
 
 ## Downloads and screenshots
 
@@ -10,6 +10,7 @@ On GitHub, use **Code → Download ZIP** to download this repository. A separate
 - [Mobile home-page screenshot](docs/screenshots/home-mobile-fold.png)
 - [Network file/key paths](docs/screenshots/network-paths-1440.png)
 - [Windows attacker path](docs/screenshots/attacker-path-1440.png)
+- Briefing page screenshots ([desktop](docs/screenshots/request-briefing-1440.png), [tablet](docs/screenshots/request-briefing-768.png), [mobile](docs/screenshots/request-briefing-390.png))
 - [All page screenshots](docs/screenshots)
 
 ## Run locally
@@ -27,7 +28,7 @@ Open the development address printed by Astro. The default port is 4321. For a p
 npm run build
 ```
 
-`build` runs the Astro/TypeScript check and produces Vercel Build Output API artifacts in `.vercel/output/`. The official `@astrojs/vercel` 8 adapter supports the existing Astro 5 project; `output: server` preserves on-demand rendering. Node.js 22 matches the adapter’s supported Vercel runtime. The old standalone Node adapter and `start` script have been removed. Use `npm run dev` for local editing. No credentials, remote fonts, external database or API services are needed.
+`build` runs the Astro/TypeScript check and produces Vercel Build Output API artifacts in `.vercel/output/`. The official `@astrojs/vercel` 8 adapter supports the existing Astro 5 project; `output: server` preserves on-demand rendering. Node.js 22 matches the adapter’s supported Vercel runtime. The old standalone Node adapter and `start` script have been removed. Use `npm run dev` for local editing. The site can run and the briefing form can be reviewed without credentials. Live briefing email delivery requires Resend.
 
 The cloud onboarding window does not provide an interactive localhost preview. Screenshots are in `docs/screenshots/`. To inspect interactively on another machine, copy/download the source and run the commands above.
 
@@ -39,9 +40,11 @@ The cloud onboarding window does not provide an interactive localhost preview. S
 - `/government` — Mission requirements and technical assurance
 - `/technology` — Windows filter architecture and upcoming network/HSM design
 - `/about` — Purpose and design principles
-- `/request-demo` — Demo request form
+- `/request-briefing` — Briefing request form (also accepts form submissions)
+- `/privacy-policy` — Website Privacy Policy
+- `/request-demo` — Permanent redirect to `/request-briefing`
 
-Additional routes provide a non-JavaScript submission confirmation and a custom 404 page.
+The site includes a custom 404 page.
 
 ## Deploy with the Vercel website
 
@@ -60,17 +63,31 @@ Additional routes provide a non-JavaScript submission confirmation and a custom 
    | Environment Variables | **None to add**; no credentials or secrets required |
 
 4. Click **Deploy**. When the status is **Ready**, click **Visit** to open your website. Vercel supplies an HTTPS address ending in `.vercel.app`.
-5. Open all seven menu pages and try the demo form using sample details. It should report that validation passed and **no request was saved or sent**. Later pushes to `main` deploy automatically.
+5. Open the site and try the briefing form using sample details while email delivery is unconfigured. It should report that validation passed and **no request was sent**. Later pushes to `main` deploy automatically.
 
 Vercel’s automatic system environment variables must stay enabled (the default). The configuration uses `VERCEL_URL`, `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL` to recognize the deployment, branch and primary production hostnames while keeping Astro’s origin checks enabled. **Do not create these variables yourself.** If disabled in an existing project, enable **Automatically expose System Environment Variables** in project settings and redeploy. No wildcard hostname trust or extra `vercel.json` is required. If you later add a custom domain, set it as the production domain and redeploy; additional aliases must be explicitly included in `security.allowedDomains` before form submissions through those aliases can work.
 
 This repository is prepared for deployment; local validation does not create a Vercel project or verify the live Vercel infrastructure. After deploying, the quick browser check in step 5 is still needed.
 
-## Demo requests
+## Briefing requests
 
-`POST /api/demo` remains server-rendered and validates fields, consent, the honeypot and request origin. A valid JSON submission returns HTTP 200 with `{ "validated": true, "saved": false, "delivery": "evaluation-only" }` and `Cache-Control: no-store`. Without JavaScript it redirects to `/request-received`, which accurately explains that no request was saved or sent. Errors preserve the user’s form entries.
+`POST /request-briefing` validates the form on the server and supports submission with or without JavaScript. The site never logs form contents or writes them to a database. The form displays the success confirmation only after Resend returns an accepted email ID. The notification is plain text, contains the submitted fields and the UTC timestamp, and sets Reply-To to the visitor’s work email. The visitor receives no automated email.
 
-**This prototype does not capture leads.** It processes sample details in memory and does not write, log or forward the submitted form data. The local JSONL persistence and `DEMO_DATA_DIR` setting were removed; Vercel’s serverless filesystem is not durable storage. Existing ignored local `.data` files, if any, are neither read nor deployed. No email, CRM, database or analytics service was added. The in-memory throttle is only a per-instance evaluation safeguard, not distributed abuse protection. Durable lead storage, contact routing, retention controls and a company-approved privacy notice are future work before collecting real requests.
+### Enable delivery on Vercel
+
+1. In Resend, verify a sending domain and create a sending API key scoped to that domain. Choose a sender mailbox on that domain and a Cyber Reliant mailbox for receiving inquiries. [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction)
+2. Open the Vercel project's **Firewall** and publish a custom **Rate Limit** rule. Match **Request Method** equal to `POST` and **Request Path** equal to `/request-briefing` (also match `/request-briefing/` in an alternative condition group if the deployment accepts it). Use **Fixed Window**, a 60-second window, 10 requests per client IP, and **Too Many Requests (429)**. The firewall enforces the limit across function instances. The application also uses an origin check, a honeypot and a short-lived per-instance throttle. [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
+3. In **Settings → Environment Variables** add the three server-side variables below for **Production** and redeploy. Keep them unset on **Preview** for partner review. The form stays in preview mode whenever any of the three variables is missing.
+
+   | Environment variable | Value |
+   | --- | --- |
+   | `RESEND_API_KEY` | Resend sending API key. Mark it sensitive in Vercel. |
+   | `BRIEFING_FROM_EMAIL` | Sender email address on the verified Resend domain. |
+   | `BRIEFING_TO_EMAIL` | Cyber Reliant mailbox that receives briefing requests. |
+
+4. Submit a test request from the deployed production domain. Confirm the success message, receipt in the destination mailbox, and that Outlook’s Reply targets the submitted work email. In Resend, check the message delivery status if the provider accepted the request but the email has not arrived.
+
+See [privacy decisions for launch](docs/PRIVACY-REVIEW.md) for items that need Cyber Reliant review.
 
 ## Verification
 
@@ -81,7 +98,7 @@ CI=true TEST_PORT=4335 npm test
 
 The full Playwright suite starts a **test-only harness** that loads the compiled Vercel function and serves its generated static assets using the generated routing configuration. It does not use the removed Node adapter or substitute the Astro development server. It does not emulate Vercel’s CDN, deployment protection, cold starts or distributed limits.
 
-Tests cover all seven pages at 1440, 768, 390 and 320 px; axe accessibility; internal links and fragments; navigation, keyboard behavior, reduced motion, diagrams, evaluation-form validation, invalid/foreign-origin submissions, no-JavaScript submission, error handling and the custom 404. Desktop/mobile screenshots are regenerated in `docs/screenshots`.
+Tests cover all pages at 1440, 768, 390 and 320 px, axe accessibility, internal links and fragments, navigation, keyboard behavior, reduced motion, diagrams, briefing validation, the legacy redirect and the custom 404. Briefing tests also cover a no-JavaScript submission, preview responses, rejected submissions, throttling and mocked Resend acceptance and failures. Desktop, tablet and mobile screenshots of the briefing page are regenerated in `docs/screenshots`.
 
 To additionally exercise a Vercel-style HTTPS hostname supplied at build time, use the same harmless fixture value for both commands:
 
@@ -115,10 +132,6 @@ Astro telemetry is disabled in the commands so they do not require writing a hom
 
 ## Partner review: search indexing and contact behavior
 
-Every HTML page includes `<meta name="robots" content="noindex, nofollow" />` in the shared head in **`src/layouts/Layout.astro`**. This includes the seven primary pages, request-review confirmation and custom 404. To enable search indexing at public launch, remove that robots meta tag, rebuild and redeploy. There is no authentication or password protection: the metadata asks compliant search engines not to index/follow; it does not restrict access to anyone with the URL. We do not disallow crawling in robots.txt, so crawlers can read the noindex directive.
-
-Government navigation, footer and page contact CTAs use **Request a briefing**, linking to `/request-demo?interest=Government`. That entry point selects Government and carries the briefing language into the form heading. Commercial pages retain Request a demo.
-
-The form’s button now reads **Review details**. It checks completeness and truthfully states that nothing is saved or sent. No delivery/persistence integration was added during this presentation pass; live lead capture remains separate work. The concise visitor copy avoids internal process labels without promising contact or transmission that does not occur.
+Every HTML page includes `<meta name="robots" content="noindex, nofollow" />` in the shared head in **`src/layouts/Layout.astro`**. This includes the briefing page, Privacy Policy and custom 404. To enable search indexing at public launch, remove that robots meta tag, rebuild and redeploy. There is no authentication or password protection: the metadata asks compliant search engines not to index/follow; it does not restrict access to anyone with the URL. We do not disallow crawling in robots.txt, so crawlers can read the noindex directive.
 
 The presentation uses company-provided credentials without displaying the internal diligence process. **Presentation cleanup is not validation of those claims.** Preserve and complete the outstanding evidence tasks in the internal documentation before an official public launch.

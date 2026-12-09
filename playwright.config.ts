@@ -17,6 +17,11 @@ export default defineConfig({
   webServer: {
     command: `PORT=${port} node ./tests/serve-vercel.mjs`,
     url: baseURL,
+    env: {
+      RESEND_API_KEY: '',
+      BRIEFING_FROM_EMAIL: '',
+      BRIEFING_TO_EMAIL: '',
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 30000,
   },

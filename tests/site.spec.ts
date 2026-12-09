@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 const baseURL = `http://127.0.0.1:${Number(process.env.TEST_PORT || '4321')}`;
-const routes = ['/', '/how-it-works', '/enterprise', '/government', '/technology', '/about', '/request-demo'];
+const routes = ['/', '/how-it-works', '/enterprise', '/government', '/technology', '/about', '/request-briefing', '/privacy-policy'];
 
 for (const width of [1440, 768, 390, 320]) {
   test(`all pages render without overflow or browser errors at ${width}px`, async ({ page }) => {
@@ -81,28 +81,30 @@ test('mobile navigation opens, supports Escape and follows links', async ({ page
   await expect(page.locator('h1')).toContainText('Look inside');
 });
 
-test('demo form validates sample details without claiming lead capture', async ({ page }) => {
-  await page.goto('/request-demo?interest=Enterprise');
-  await expect(page.locator('#interest')).toHaveValue('Enterprise');
-  await page.getByRole('button', { name: 'Review details' }).click();
-  await expect(page.locator('#firstName')).toBeFocused();
-  await page.getByLabel('First name').fill('Test');
-  await page.getByLabel('Last name').fill('Evaluator');
+test('briefing form validates required fields and reports preview mode', async ({ page }) => {
+  await page.goto('/request-briefing');
+  const submit = page.getByRole('button', { name: 'Request a briefing' });
+  await submit.click();
+  await expect(page.getByLabel('Full name')).toBeFocused();
+  await page.getByLabel('Full name').fill('Test Evaluator');
   await page.getByLabel('Work email').fill('test@example.com');
   await page.getByLabel('Organization').fill('Local test organization');
-  await page.getByLabel('Your role').selectOption('Security architect');
-  await page.getByLabel('What would you like to explore?').fill('Automated local evaluation request.');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Review details' }).click();
-  await expect(page.getByRole('status')).toContainText('Your details are ready to discuss.');
-  await expect(page.getByRole('status')).toContainText('No request was saved or sent to Cyber Reliant.');
-
+  await page.getByLabel('How can we help?').fill('Automated local evaluation request.');
+  await submit.click();
+  await expect(page.getByRole('status')).toContainText('no request was sent');
+  await expect(page.getByRole('status')).toBeFocused();
 });
 
-test('demo API rejects invalid data and cross-origin requests', async ({ request }) => {
-  const invalid = await request.post('/api/demo', { multipart: { email: 'bad', firstName: 'Test' }, headers: { Accept: 'application/json', Origin: baseURL } });
+test('briefing POST rejects invalid data and cross-origin requests', async ({ request }) => {
+  const invalid = await request.post('/request-briefing', {
+    form: { email: 'bad', fullName: 'Test' },
+    headers: { Accept: 'application/json', Origin: baseURL },
+  });
   expect(invalid.status()).toBe(400);
-  const foreign = await request.post('/api/demo', { multipart: { firstName: 'Test' }, headers: { Origin: 'https://different.example' } });
+  const foreign = await request.post('/request-briefing', {
+    form: { fullName: 'Test' },
+    headers: { Origin: 'https://different.example' },
+  });
   expect(foreign.status()).toBe(403);
 });
 
@@ -126,7 +128,7 @@ test('capture desktop and mobile pages for visual review', async ({ page }) => {
   await mkdir('docs/screenshots', { recursive: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const route of routes) {
+    for (const route of routes.filter(route => route !== '/request-briefing' && route !== '/privacy-policy')) {
       await page.goto(route);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `docs/screenshots/${route === '/' ? 'home' : route.slice(1)}-${width}.png`, fullPage: true, animations: 'disabled' });
@@ -140,38 +142,51 @@ test('capture desktop and mobile pages for visual review', async ({ page }) => {
   }
 });
 
-test('demo form remains usable without JavaScript', async ({ browser }) => {
+test('capture briefing page on desktop, tablet and mobile', async ({ page }) => {
+  await mkdir('docs/screenshots', { recursive: true });
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('/request-briefing');
+    await page.evaluate(() => document.fonts.ready);
+    const intro = await page.locator('.briefing-intro').boundingBox();
+    const form = await page.locator('.form-card').boundingBox();
+    expect(intro).not.toBeNull();
+    expect(form).not.toBeNull();
+    if (width === 1440) expect(form!.x).toBeGreaterThan(intro!.x + intro!.width);
+    else expect(form!.y).toBeGreaterThan(intro!.y + intro!.height);
+    await page.screenshot({ path: `docs/screenshots/request-briefing-${width}.png`, fullPage: true, animations: 'disabled' });
+  }
+});
+
+test('briefing form remains usable without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(baseURL + '/request-demo');
-  await page.getByLabel('First name').fill('NoScript');
-  await page.getByLabel('Last name').fill('Evaluator');
+  await page.goto(baseURL + '/request-briefing');
+  await page.getByLabel('Full name').fill('NoScript Evaluator');
   await page.getByLabel('Work email').fill('noscript@example.com');
   await page.getByLabel('Organization').fill('Local evaluation');
-  await page.getByLabel('Your role').selectOption('Security architect');
-  await page.getByLabel('Area of interest').selectOption('Technical architecture');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Review details' }).click();
-  await expect(page).toHaveURL(/\/request-received$/);
-  await expect(page.locator('h1')).toHaveText('Your details are ready to discuss.');
+  await page.getByRole('button', { name: 'Request a briefing' }).click();
+  await expect(page.getByRole('status')).toContainText('no request was sent');
+  await expect(page.getByLabel('Full name')).toHaveValue('NoScript Evaluator');
   await context.close();
 });
 
-test('demo form explains a server failure without claiming success', async ({ page }) => {
-  await page.goto('/request-demo?interest=Enterprise');
-  await page.route('**/api/demo', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'The request could not be validated. Please try again later.' }) }));
-  await page.getByLabel('First name').fill('Failure');
-  await page.getByLabel('Last name').fill('Evaluator');
+test('briefing form explains a server failure and preserves entries', async ({ page }) => {
+  await page.goto('/request-briefing');
+  await page.route('**/request-briefing', route => route.fulfill({
+    status: 503,
+    contentType: 'application/json',
+    body: JSON.stringify({ state: 'error', message: 'We could not confirm that your request was sent. Please try again later.' }),
+  }));
+  await page.getByLabel('Full name').fill('Failure Evaluator');
   await page.getByLabel('Work email').fill('test@example.com');
   await page.getByLabel('Organization').fill('Local evaluation');
-  await page.getByLabel('Your role').selectOption('Security architect');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Review details' }).click();
-  await expect(page.getByRole('status')).toContainText('could not be validated');
-  await expect(page.getByRole('button', { name: 'Review details' })).toBeEnabled();
-  await expect(page.getByLabel('First name')).toHaveValue('Failure');
+  const submit = page.getByRole('button', { name: 'Request a briefing' });
+  await submit.click();
+  await expect(page.getByRole('status')).toContainText('could not confirm');
+  await expect(submit).toBeEnabled();
+  await expect(page.getByLabel('Full name')).toHaveValue('Failure Evaluator');
 });
-
 
 test('technical qualifications remain accessible by keyboard on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -190,17 +205,18 @@ test('technical qualifications remain accessible by keyboard on mobile', async (
   expect(scan.violations).toEqual([]);
 });
 
-test('Vercel HTTPS origin validates without saving and rejects foreign origins', async ({ request }) => {
+test('Vercel HTTPS origin supports preview submissions and rejects foreign origins', async ({ request }) => {
   // Build with VERCEL_URL=cyber-reliant-validation.vercel.app to exercise
   // Vercel's automatic hostname configuration without a cloud deployment.
   const host = process.env.VERCEL_URL || 'localhost';
   const headers = { Accept: 'application/json', Origin: `https://${host}`, Host: host, 'X-Forwarded-Host': host, 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '192.0.2.10' };
-  const multipart = { firstName: 'Sample', lastName: 'Evaluator', email: 'sample@example.com', company: 'Evaluation', role: 'Security architect', interest: 'Enterprise', consent: 'yes' };
-  const response = await request.post('/api/demo', { headers, multipart });
+  const form = { fullName: 'Sample Evaluator', email: 'sample@example.com', organization: 'Evaluation' };
+  const response = await request.post('/request-briefing', { headers, form });
   expect(response.status()).toBe(200);
   expect(response.headers()['cache-control']).toBe('no-store');
-  expect(await response.json()).toEqual({ validated: true, saved: false, delivery: 'evaluation-only' });
-  const foreign = await request.post('/api/demo', { headers: { ...headers, Origin: 'https://foreign.example' }, multipart });
+  expect(response.headers()['content-type']).toContain('application/json');
+  expect(await response.json()).toMatchObject({ state: 'preview' });
+  const foreign = await request.post('/request-briefing', { headers: { ...headers, Origin: 'https://foreign.example' }, form });
   expect(foreign.status()).toBe(403);
 });
 
@@ -227,7 +243,7 @@ test('commercial evidence and deployment boundaries are visible and navigable', 
 
 
 test('partner presentation excludes internal notes and discourages indexing on every page', async ({ page }) => {
-  for (const route of [...routes, '/request-demo?interest=Government', '/request-received', '/missing-page']) {
+  for (const route of [...routes, '/missing-page']) {
     await page.goto(route);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     // textContent also checks collapsed disclosures and hidden mobile navigation.
@@ -235,26 +251,22 @@ test('partner presentation excludes internal notes and discourages indexing on e
   }
 });
 
-test('government contact links consistently request a briefing and preserve interest', async ({ page }) => {
-  for (const width of [1440, 768, 390]) {
-    await page.setViewportSize({ width, height: 950 });
-    for (const path of ['/government', '/request-demo?interest=Government']) {
-      await page.goto(path);
-      const links = page.locator('a[href^="/request-demo"]:not([href$="#privacy"])');
-      expect(await links.count()).toBeGreaterThan(0);
-      for (const link of await links.all()) {
-        await expect(link).toHaveText(/Request a briefing/);
-        await expect(link).toHaveAttribute('href', '/request-demo?interest=Government');
-      }
-      expect(await page.locator('body').textContent()).not.toContain('Request a demo');
-    }
+test('briefing navigation and privacy links are consistent across the site', async ({ page, request }) => {
+  for (const path of [...routes, '/missing-page']) {
+    await page.goto(path);
+    await expect(page.locator('.nav-cta')).toHaveText(/Request a briefing/);
+    await expect(page.locator('.nav-cta')).toHaveAttribute('href', '/request-briefing');
+    await expect(page.locator('footer').getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy-policy');
+    expect(await page.locator('body').textContent()).not.toMatch(/request a demo/i);
   }
-  await expect(page.locator('#interest')).toHaveValue('Government');
+  const legacy = await request.get('/request-demo?interest=Government', { maxRedirects: 0 });
+  expect(legacy.status()).toBe(301);
+  expect(legacy.headers().location).toBe('/request-briefing');
+  await page.goto('/request-briefing');
   await expect(page.locator('.form-card h2')).toHaveText('Request a briefing');
-  await page.goto('/enterprise');
-  await expect(page.locator('.nav-cta')).toContainText('Request a demo');
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Read the original research' })).toHaveAttribute('href', /fdd\.org/);
 });
-
 
 test('FDD model conclusion is consistent and homepage pillar links align', async ({ page }) => {
   let statement = '';
