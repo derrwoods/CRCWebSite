@@ -90,6 +90,13 @@ if (result) {
 </Layout>
 
 <script>
+  import { formatBriefingPhone } from '../lib/briefing-phone';
+
+  const phone = document.querySelector<HTMLInputElement>('#phone');
+  phone?.addEventListener('blur', () => {
+    phone.value = formatBriefingPhone(phone.value);
+  });
+
   const form = document.querySelector<HTMLFormElement>('#briefing-form');
   const feedback = document.querySelector<HTMLElement>('#form-feedback');
   const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -155,7 +162,7 @@ if (result) {
     line-height: 1.06;
   }
 
-  .briefing-intro .hero-lead { max-width: 480px; }
+  .briefing-intro .hero-lead { max-width: none; }
 
   .briefing-quote {
     margin: 35px 0 29px;
@@ -177,7 +184,7 @@ if (result) {
   .briefing-quote figcaption { color: var(--muted); font-size: 13px; }
   .briefing-quote figcaption strong { color: var(--ink); font-weight: 600; }
   .briefing-quote .text-link { margin-top: 15px; }
-  .briefing-close { max-width: 44ch; margin-bottom: 0; color: var(--ink); }
+  .briefing-close { margin-bottom: 0; color: var(--ink); }
   .form-card h2 { margin-top: 0; }
   .form-card .field label { font-size: 13px; }
   .privacy-note p, #briefing-preview { font-size: 13px; line-height: 1.6; }

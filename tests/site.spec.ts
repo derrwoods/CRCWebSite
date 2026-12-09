@@ -95,6 +95,22 @@ test('briefing form validates required fields and reports preview mode', async (
   await expect(page.getByRole('status')).toBeFocused();
 });
 
+test('briefing phone formats North American numbers on blur and preserves other formats', async ({ page }) => {
+  await page.goto('/request-briefing');
+  const phone = page.getByLabel('Phone number');
+  for (const [input, expected] of [
+    ['7035550123', '(703) 555-0123'],
+    ['+17035550123', '+1 (703) 555-0123'],
+    ['+44 20 7946 0958', '+44 20 7946 0958'],
+    ['020 7946 0958', '020 7946 0958'],
+    ['7035550123 ext. 42', '7035550123 ext. 42'],
+  ]) {
+    await phone.fill(input);
+    await phone.press('Tab');
+    await expect(phone).toHaveValue(expected);
+  }
+});
+
 test('briefing POST rejects invalid data and cross-origin requests', async ({ request }) => {
   const invalid = await request.post('/request-briefing', {
     form: { email: 'bad', fullName: 'Test' },
@@ -154,6 +170,12 @@ test('capture briefing page on desktop, tablet and mobile', async ({ page }) => 
     expect(form).not.toBeNull();
     if (width === 1440) expect(form!.x).toBeGreaterThan(intro!.x + intro!.width);
     else expect(form!.y).toBeGreaterThan(intro!.y + intro!.height);
+    const quote = (await page.locator('.briefing-quote').boundingBox())!;
+    for (const selector of ['.briefing-intro .hero-lead', '.briefing-close']) {
+      const paragraph = (await page.locator(selector).boundingBox())!;
+      expect(paragraph.x).toBeCloseTo(quote.x);
+      expect(paragraph.x + paragraph.width).toBeCloseTo(quote.x + quote.width);
+    }
     await page.screenshot({ path: `docs/screenshots/request-briefing-${width}.png`, fullPage: true, animations: 'disabled' });
   }
 });
@@ -165,9 +187,11 @@ test('briefing form remains usable without JavaScript', async ({ browser }) => {
   await page.getByLabel('Full name').fill('NoScript Evaluator');
   await page.getByLabel('Work email').fill('noscript@example.com');
   await page.getByLabel('Organization').fill('Local evaluation');
+  await page.getByLabel('Phone number').fill('7035550123');
   await page.getByRole('button', { name: 'Request a briefing' }).click();
   await expect(page.getByRole('status')).toContainText('no request was sent');
   await expect(page.getByLabel('Full name')).toHaveValue('NoScript Evaluator');
+  await expect(page.getByLabel('Phone number')).toHaveValue('(703) 555-0123');
   await context.close();
 });
 

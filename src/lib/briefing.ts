@@ -1,3 +1,5 @@
+import { formatBriefingPhone } from './briefing-phone';
+
 const emailPattern = /^[a-z\d.!#$%&'*+/=?^_`{|}~-]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/i;
 const headerBreak = /[\r\n]/;
 const maximumBodyBytes = 24_000;
@@ -115,6 +117,8 @@ export async function submitBriefing(
   if ([values.fullName, values.organization, values.phone].some(value => /[\u0000-\u001f\u007f]/.test(value))) {
     return error(400, 'Enter single-line values for your name, organization and phone number.', values);
   }
+
+  values.phone = formatBriefingPhone(values.phone);
 
   const apiKey = env.RESEND_API_KEY?.trim();
   const from = env.BRIEFING_FROM_EMAIL?.trim();
