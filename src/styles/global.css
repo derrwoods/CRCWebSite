@@ -176,7 +176,19 @@
 @media(max-width:370px){.overview-body{padding-inline:13px}.overview-inputs{gap:12px}.overview-input>strong{font-size:9px}.overview-fragments{gap:4px}.overview-fragments>span{width:20px}.overview-key-components{gap:4px}.overview-key-components>span{width:23px}.hero-concept .reconstruction-gate>span{font-size:8px}.hero-concept .reconstruction-gate>strong{font-size:16px}}
 
 /* Commercial hierarchy: retain the established typography, palette and rhythm. */
-.hero-positioning{font-size:clamp(18px,1.55vw,22px);font-weight:600;line-height:1.5;letter-spacing:-.025em;margin:26px 0 16px;max-width:550px}
+.hero-positioning {
+  display: grid;
+  gap: 5px;
+  list-style: square;
+  padding-inline-start: 1em;
+  font-size: clamp(18px, 1.55vw, 22px);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -.025em;
+  margin: 26px 0 16px;
+  max-width: 550px;
+}
+.hero-positioning li::marker { color: #859f3a; font-size: .75em; }
 .hero-copy .hero-positioning+.hero-lead{font-size:17px;line-height:1.7;margin-top:0}
 .commercial-pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:36px;margin-bottom:70px;gap:32px}
 .commercial-pillars article+article{border-left:1px solid var(--line);padding-left:32px}
