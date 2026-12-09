@@ -129,7 +129,8 @@ test('keyboard skip link and reduced motion work', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-  expect(await page.locator('.flow-line').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+  await page.goto('/technology#network');
+  expect(await page.locator('#network .flow-line').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
 });
 
 test('custom 404 provides a route home', async ({ page }) => {

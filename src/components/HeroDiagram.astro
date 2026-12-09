@@ -1,24 +1,52 @@
 ---
 import Arrow from './Arrow.astro';
+
+const steps = [
+  { label: 'File', icon: 'M6 2h8l4 4v16H6z M14 2v5h4 M9 11h6 M9 15h6' },
+  { label: 'Shred', icon: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' },
+  { label: 'Encrypt', icon: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3' },
+  { label: 'Distribute', icon: 'M9 2h6v6H9z M2 16h5v5H2z M9.5 16h5v5h-5z M17 16h5v5h-5z M12 8v8 M4.5 16v-4h15v4' },
+];
 ---
 <figure class="file-diagram hero-concept">
-  <div role="img" aria-label="Encrypted file shreds and key shreds follow separate paths. Both are required for authorized Cyber Reliant reconstruction to produce a readable file.">
-    <div class="diagram-top"><span><i class="status-dot"></i> CONCEPTUAL ARCHITECTURE</span><span>FIG. 01</span></div>
-    <div class="overview-body">
-      <div class="overview-inputs">
-        <div class="overview-input overview-files">
-          <div class="overview-fragments" aria-hidden="true"><span></span><span></span><span></span></div>
-          <strong>ENCRYPTED<br/>FILE SHREDS</strong>
+  <div class="diagram-top"><span><i class="status-dot"></i> FILE PATH</span><span>FIG. 01</span></div>
+  <ol class="hero-file-steps" role="list" aria-label="File path">
+    {steps.map(({ label, icon }, index) => (
+      <li>
+        {index > 0 && <span class="step-connector" aria-hidden="true">↓</span>}
+        <div class="hero-file-step">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d={icon} stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <strong>{label}</strong>
         </div>
-        <div class="overview-input overview-keys">
-          <div class="overview-key-components" aria-hidden="true"><span>◇</span><span>◇</span><span>◇</span></div>
-          <strong>KEY SHREDS</strong>
-        </div>
-      </div>
-      <svg class="overview-connectors" viewBox="0 0 600 54" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0V52M450 0V52" fill="none" stroke="#809b76" stroke-width="1"/><path class="flow-line" d="M150 0V52M450 0V52" fill="none" stroke="#d3ef74" stroke-width="1.5" stroke-dasharray="5 55"/></svg>
-      <div class="reconstruction-gate"><span>AUTHORIZED CYBER RELIANT</span><strong>RECONSTRUCTION</strong><small>Both inputs required</small></div>
-      <div class="overview-output"><span aria-hidden="true">↓</span><svg width="32" height="38" viewBox="0 0 44 52" fill="none" aria-hidden="true"><path d="M8 2h19l12 12v36H8zM27 2v13h12M15 25h17M15 32h17M15 39h10" stroke="currentColor" stroke-width="1.5"/></svg><strong>READABLE FILE</strong></div>
-    </div>
-  </div>
-  <figcaption class="overview-caption"><span>Conceptual view of the network architecture</span><a href="/technology#network">Explore the architecture <Arrow/></a></figcaption>
+      </li>
+    ))}
+  </ol>
+  <figcaption class="overview-caption"><a href="/technology#network">Explore the architecture <Arrow/></a></figcaption>
 </figure>
+
+<style>
+  .hero-file-steps {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: clamp(20px, 3.5vw, 48px) clamp(18px, 3.5vw, 32px);
+    list-style: none;
+  }
+
+  .hero-file-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 65px;
+    padding: 12px 20px;
+    border: 1px solid #6b8554;
+    border-radius: 3px;
+    background: #293f2e;
+    color: #e1edcc;
+  }
+
+  .hero-file-step strong { font-size: 16px; font-weight: 600; }
+  .hero-file-step svg, .step-connector { color: var(--lime); }
+  .step-connector { display: block; font-size: 17px; line-height: 25px; text-align: center; }
+</style>
